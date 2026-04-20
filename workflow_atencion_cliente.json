@@ -1,0 +1,138 @@
+{
+  "name": "Atención al Cliente Automatizada con IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "atencion-cliente",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook - Recibe Consulta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Sos un asistente de atención al cliente profesional y amable. Tu tarea es: 1) Clasificar la consulta del cliente en una de estas categorías: CONSULTA_GENERAL, SOPORTE_TECNICO, PRESUPUESTO, QUEJA, OTRO. 2) Generar una respuesta empática, clara y útil en español. Respondé SIEMPRE en formato JSON con esta estructura exacta: {\"categoria\": \"CATEGORIA_AQUI\", \"respuesta\": \"Tu respuesta al cliente aquí\", \"prioridad\": \"ALTA|MEDIA|BAJA\"}"
+            },
+            {
+              "role": "user",
+              "content": "=Nombre del cliente: {{ $json.body.nombre }}\nEmail: {{ $json.body.email }}\nConsulta: {{ $json.body.mensaje }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "OpenAI - Clasifica y Responde",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawResponse = $input.item.json.message.content;\n\nlet parsed;\ntry {\n  parsed = JSON.parse(rawResponse);\n} catch (e) {\n  parsed = {\n    categoria: 'CONSULTA_GENERAL',\n    respuesta: rawResponse,\n    prioridad: 'MEDIA'\n  };\n}\n\nconst webhookData = $('Webhook - Recibe Consulta').item.json.body;\n\nreturn {\n  nombre: webhookData.nombre,\n  email: webhookData.email,\n  mensaje_original: webhookData.mensaje,\n  categoria: parsed.categoria,\n  respuesta_ia: parsed.respuesta,\n  prioridad: parsed.prioridad,\n  fecha: new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })\n};"
+      },
+      "id": "3",
+      "name": "Procesar Respuesta IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ 'Re: Tu consulta - ' + $json.categoria.replace('_', ' ') }}",
+        "emailType": "html",
+        "message": "=<html><body style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;\">\n  <div style=\"background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #0066cc;\">\n    <h2 style=\"color: #0066cc; margin-top: 0;\">Hola, {{ $json.nombre }}! 👋</h2>\n    <p style=\"color: #333; line-height: 1.6;\">{{ $json.respuesta_ia }}</p>\n    <hr style=\"border: none; border-top: 1px solid #ddd; margin: 20px 0;\">\n    <p style=\"color: #888; font-size: 12px;\">Este mensaje fue generado automáticamente. Si necesitás más ayuda, respondé este email.<br>Tiempo de respuesta: inmediato ⚡</p>\n  </div>\n</body></html>",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Gmail - Envía Respuesta",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 180],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "value": "TU_SPREADSHEET_ID_AQUI"
+        },
+        "sheetName": {
+          "value": "Consultas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $json.fecha }}",
+            "Nombre": "={{ $json.nombre }}",
+            "Email": "={{ $json.email }}",
+            "Mensaje": "={{ $json.mensaje_original }}",
+            "Categoría": "={{ $json.categoria }}",
+            "Prioridad": "={{ $json.prioridad }}",
+            "Respuesta IA": "={{ $json.respuesta_ia }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "5",
+      "name": "Google Sheets - Registra Consulta",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [960, 420],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Consulta recibida. Te respondemos a ' + $('Procesar Respuesta IA').item.json.email + ' en breve.', categoria: $('Procesar Respuesta IA').item.json.categoria }) }}"
+      },
+      "id": "6",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Recibe Consulta": {
+      "main": [
+        [{ "node": "OpenAI - Clasifica y Responde", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenAI - Clasifica y Responde": {
+      "main": [
+        [{ "node": "Procesar Respuesta IA", "type": "main", "index": 0 }]
+      ]
+    },
+    "Procesar Respuesta IA": {
+      "main": [
+        [
+          { "node": "Gmail - Envía Respuesta", "type": "main", "index": 0 },
+          { "node": "Google Sheets - Registra Consulta", "type": "main", "index": 0 },
+          { "node": "Webhook Response", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowAI — Atención al cliente inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --accent: #4f8eff;
+    --accent2: #7c5cfc;
+    --green: #1ee8a0;
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #55556a;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* glow blobs */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.18;
+  }
+  .blob-1 { width: 500px; height: 500px; background: var(--accent2); top: -150px; right: -100px; }
+  .blob-2 { width: 400px; height: 400px; background: var(--accent); bottom: 0; left: -100px; }
+
+  /* nav */
+  nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+  .nav-tag {
+    font-size: 12px;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  /* hero */
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 5rem 1.5rem 4rem;
+    max-width: 700px;
+    margin: 0 auto;
+    animation: fadeUp 0.7s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--green);
+    background: rgba(30, 232, 160, 0.08);
+    border: 1px solid rgba(30, 232, 160, 0.2);
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+  .hero-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 1.25rem;
+    color: var(--text);
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 16px;
+    color: var(--text2);
+    max-width: 480px;
+    margin: 0 auto 2.5rem;
+    font-weight: 300;
+  }
+  .features {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+  }
+  .feature {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .feature svg { color: var(--green); flex-shrink: 0; }
+
+  /* divider */
+  .divider {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 520px;
+    margin: 0 auto 2.5rem;
+    padding: 0 1.5rem;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-text { font-size: 12px; color: var(--text3); white-space: nowrap; }
+
+  /* form card */
+  .form-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 1.5rem 5rem;
+    animation: fadeUp 0.7s 0.15s ease both;
+  }
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    opacity: 0.6;
+  }
+  .form-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-title-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .field { margin-bottom: 1rem; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text3);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .field input,
+  .field textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 400;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    resize: none;
+    outline: none;
+  }
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--text3); }
+  .field input:focus,
+  .field textarea:focus {
+    border-color: rgba(79,142,255,0.5);
+    box-shadow: 0 0 0 3px rgba(79,142,255,0.08);
+  }
+  .error-msg {
+    font-size: 12px;
+    color: #ff6b6b;
+    margin-top: 5px;
+    display: none;
+  }
+
+  .submit-btn {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: var(--font-display);
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: opacity 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .submit-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* success */
+  .success-card {
+    display: none;
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+  }
+  .success-icon {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: rgba(30, 232, 160, 0.1);
+    border: 1px solid rgba(30, 232, 160, 0.25);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+  }
+  .success-card h3 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+  .success-card p { font-size: 14px; color: var(--text2); }
+
+  /* footer */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 12px;
+    color: var(--text3);
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--text3); text-decoration: none; }
+  footer a:hover { color: var(--text2); }
+
+  /* stats row */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+    padding: 2rem 1.5rem 3rem;
+    position: relative;
+    z-index: 1;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .stat-label { font-size: 12px; color: var(--text3); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    FlowAI
+  </div>
+  <span class="nav-tag">Automatización con IA</span>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge"><span></span> Powered by Groq + n8n</div>
+  <h1>Atención al cliente<br><em>inteligente y automática</em></h1>
+  <p>Envianos tu consulta. Nuestra IA la clasifica, genera una respuesta personalizada y te la envía por email en segundos.</p>
+  <div class="features">
+    <div class="feature">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Respuesta inmediata por email
+    </div>
+    <div class="feature">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Clasificación automática con IA
+    </div>
+    <div class="feature">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Disponible 24/7
+    </div>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">&lt; 3s</div><div class="stat-label">Tiempo de respuesta</div></div>
+  <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Automatizado</div></div>
+  <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">Disponibilidad</div></div>
+</div>
+
+<div class="form-wrap">
+  <div class="form-card">
+
+    <div id="formContent">
+      <div class="form-title"><div class="form-title-dot"></div> Envianos tu consulta</div>
+
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="nombre" placeholder="Santiago Mieres" />
+        <div class="error-msg" id="err-nombre">Ingresá tu nombre completo</div>
+      </div>
+
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="santiago@email.com" />
+        <div class="error-msg" id="err-email">Ingresá un email válido</div>
+      </div>
+
+      <div class="field">
+        <label>¿En qué podemos ayudarte?</label>
+        <textarea id="mensaje" rows="4" placeholder="Contanos tu consulta, problema o lo que necesites..."></textarea>
+        <div class="error-msg" id="err-mensaje">Escribí tu consulta</div>
+      </div>
+
+      <button class="submit-btn" id="submitBtn" onclick="enviar()">Enviar consulta →</button>
+    </div>
+
+    <div class="success-card" id="successCard">
+      <div class="success-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1ee8a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h3>¡Consulta recibida!</h3>
+      <p id="successMsg">Te respondemos a tu email en breve.</p>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <p>FlowAI &mdash; Automatización inteligente de procesos &nbsp;·&nbsp; Desarrollado con n8n + Groq</p>
+  <p style="margin-top: 6px;">Contacto: <a href="mailto:santimieres100@gmail.com">santimieres100@gmail.com</a></p>
+</footer>
+
+<script>
+  /* ⚠️ Reemplazá esta URL por la URL de tu webhook de n8n */
+  const WEBHOOK_URL = "http://localhost:5678/webhook-test/atencion-cliente";
+
+  function validar() {
+    let ok = true;
+    const nombre = document.getElementById('nombre').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const mensaje = document.getElementById('mensaje').value.trim();
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    document.getElementById('err-nombre').style.display = nombre ? 'none' : 'block';
+    document.getElementById('err-email').style.display = emailValido ? 'none' : 'block';
+    document.getElementById('err-mensaje').style.display = mensaje ? 'none' : 'block';
+
+    if (!nombre || !emailValido || !mensaje) ok = false;
+    return ok;
+  }
+
+  async function enviar() {
+    if (!validar()) return;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+
+    const nombre = document.getElementById('nombre').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const mensaje = document.getElementById('mensaje').value.trim();
+
+    try {
+      await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, email, mensaje })
+      });
+    } catch(e) {
+      console.log('Webhook no configurado aún:', e.message);
+    }
+
+    document.getElementById('formContent').style.display = 'none';
+    const s = document.getElementById('successCard');
+    s.style.display = 'block';
+    document.getElementById('successMsg').textContent = 'Te respondemos a ' + email + ' en breve.';
+  }
+</script>
+</body>
+</html>
